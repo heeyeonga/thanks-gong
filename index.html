@@ -37,6 +37,16 @@ img{display:block;max-width:100%}.wrap{max-width:1080px;margin:auto;padding:0 32
 .hero-actions{grid-area:actions;max-width:320px;align-self:center}
 @media(max-width:720px){.hero-content{display:grid;grid-template-columns:1fr;grid-template-areas:"title" "worries" "solution" "actions";gap:16px;padding-top:25px;padding-bottom:24px}.hero .kicker{font-size:14px;margin-bottom:12px}.hero-title h1{font-size:clamp(30px,8.5vw,40px);line-height:1.38;letter-spacing:-.06em}.hero-worries{gap:7px;padding:0;justify-self:stretch}.hero-worries p{font-size:17px;padding:8px 12px;line-height:1.35}.hero-worries p:nth-child(2){justify-self:start;margin-left:12px}.hero-worries p:nth-child(3){margin-left:5px}.hero-desc{font-size:18px;line-height:1.48;margin:0}.hero-actions{margin:0;max-width:none}.hero-benefit{padding-top:10px;padding-bottom:11px}}
 @media(max-width:350px){.hero-worries p{font-size:16px}.hero-title h1{font-size:30px}.hero-desc{font-size:17px}}
+/* Consistent mobile layout in iOS external browsers and in-app webviews.
+   Prevent automatic text inflation; leave pinch zoom enabled. */
+html,body{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+@media(max-width:720px){
+  .hero-title{min-width:0}
+  .hero-title h1{font-size:clamp(25px,8.3vw,40px);line-height:1.38;letter-spacing:-.06em}
+}
+@media(max-width:350px){
+  .hero-title h1{font-size:clamp(24px,8.3vw,29px)}
+}
 </style>
 </head>
 <body>
