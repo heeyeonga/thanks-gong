@@ -652,7 +652,7 @@ async function deskRequest(path,method='GET',body=null){
   lockDesk('인증 시간이 지났어요. 운영자 계정으로 다시 열어 주세요.')
   throw Error('운영자 인증이 필요합니다.')
  }
- if(!response.ok&&(path==='writer'||path==='photos')){
+ if(!response.ok&&(path==='writer'||path==='photos'||path==='copy')){
   let error='작업을 완료하지 못했어요. 입력 자료를 확인해 주세요.'
   try{error=(await response.json()).error||error}catch{}
   throw Error(error)
@@ -712,7 +712,7 @@ $('disconnect').onclick=async()=>{
 
 
 let studioFrame=null,activeStay=''
-const operatorStudioURL='./listing/'
+const operatorStudioURL='./listing/?v=12'
 function removeStudio(){
  if(studioFrame)studioFrame.remove()
  studioFrame=null;activeStay=''
@@ -748,8 +748,10 @@ function openStudio(record=null){
    const session=sessionToken
    target.startWebWriter({
     record,
+    intake:()=>activeStay&&activeStay===record?.request_id?activeStay:null,
     request:async (path,body)=>{
      if(studioFrame!==frame||!session||sessionToken!==session)throw Error('운영자 인증을 확인해 주세요.')
+     if(path==='copy')return deskRequest('copy','POST',body)
      if(path==='briefs')return deskRequest('briefs','POST',body)
      if(!['capabilities','opening','brief','create'].includes(path))throw Error('요청을 확인해 주세요.')
      return deskRequest('writer','POST',{path,body})
