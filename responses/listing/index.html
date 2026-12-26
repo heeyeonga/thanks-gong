@@ -284,6 +284,8 @@ header{display:none!important}body{background:#f7f5f0;font-family:Pretendard,-ap
 #studioBadge{padding:6px 11px;border:1px solid var(--line);font-size:13px;border-radius:6px}
 #privacyHint,#writerSignal{display:block;color:var(--sub);font-size:14px;line-height:1.6}
 #writerSignal{font-weight:650}
+#draftProgress{padding:16px;margin:12px 0;background:#f8f5f0;border:1px solid #d9cfc0;border-radius:12px}
+#draftProgress p{margin:0 0 8px;font-size:16px;line-height:1.65;color:#322d28}
 #webHelp{display:flex;flex-wrap:wrap;gap:5px;margin:8px 0}
 #webHelp button{font-size:14px}
 #webHelp [hidden],#opBar [hidden],#webWork[hidden]{display:none!important}
@@ -394,6 +396,7 @@ main .masthead p{font-size:16px;margin:7px 0 0;color:#604f42}
 </div>
 <small id="privacyHint"></small>
 <div id="webHelp"><button type="button" id="writerOpt" hidden>AI 연결 확인</button><button type="button" id="copyForChat">ChatGPT용 자료 복사</button></div>
+<section id="draftProgress" hidden><p id="draftMessage" role="status"></p><button id="draftJobs" type="button" class="pubListBtn">문구 작업 내역</button></section>
 <p id="writerSignal" role="status"></p><button id="generate" class="primary" data-icon="shine">두 버전 작성하기</button>
 <div id="issue" role="alert"></div>
 <p id="disclosure" class="notice"></p>
@@ -407,7 +410,6 @@ main .masthead p{font-size:16px;margin:7px 0 0;color:#604f42}
 <p id="note"></p>
 <div id="content"></div>
 <section id="copyBar" hidden aria-labelledby="copyLabel">
- <div class="pubTop"><button type="button" class="pubListBtn" id="composeIntro">맥에서 1번 카피 작성</button></div>
  <div class="pubTop"><h3 id="copyLabel">올릴 문구 선택</h3><button type="button" class="pubListBtn" id="copyInbox">문구 작업 내역</button></div>
  <div class="pubModes" role="group" aria-label="업로드할 버전 선택">
   <button type="button" data-version="one" aria-pressed="false"><b>1번</b><small>소개글 완성형</small></button>
@@ -483,9 +485,8 @@ function currentChoice(model,version){
  return {ko,en}
 }
 function syncChoice(){
- $('copyBar').hidden=!result||busy
+ $('copyBar').hidden=!result||busy||!!waitingCopy
  const blocked=!picked||!result||busy||example||changed
- $('composeIntro').disabled=!!(!result||busy||example||changed)
  $('prepareCopy').disabled=!!blocked
  $('copyModeName').textContent=example?'예시 숙소는 선택한 문구를 미리 볼 수 있어요. 실제 자료로 초안을 작성하면 번역할 수 있어요.':changed?'숙소 자료가 바뀌었어요. 초안을 갱신한 뒤 다시 선택해 주세요.':picked?pubs[picked][1]:'버전을 직접 골라 주세요. 최종 확인 후에만 업로드해요.'
  $('prepareCopy').textContent=example&&picked?'예시로 선택 버전 확인':picked?pubs[picked][0]+' 문구 검토':'선택한 버전 검토'
@@ -514,10 +515,12 @@ function pubButton(label,fn,parent=reviewFoot,cls=''){
  return b
 }
 function closeReview(){
+ delete reviewDialog.dataset.watching
  clearTimeout(copyTick);copyRequest++;pubBusy=false
  if(reviewDialog.open)reviewDialog.close()
 }
 function copyScreen(title){
+ delete reviewDialog.dataset.watching
  clearTimeout(copyTick)
  reviewMain.oninput=null
  copyRequest++
@@ -545,7 +548,7 @@ const scopeOfWriter=()=>studioBridge?.intake?.()||null
 const copyAction=body=>studioBridge.request('copy',body)
 function pubNote(row){
  const when=new Date(row.updated).toLocaleString('ko-KR',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'})
- return (row.compose?'한영 카피 작성':copyName(row.variant))+' · '+when+(row.room?' · 숙소 번호 '+row.room:'')
+ return (row.both?'1번 · 2번 한영 작성':row.compose?'1번 한영 작성':copyName(row.variant))+' · '+when+(row.room?' · 숙소 번호 '+row.room:'')
 }
 function labelCopy(row,box){
  const label=row.compose&&({draft:'작성 대기',translating:'작성 중',review:'한영 완성'})[row.state]
@@ -590,25 +593,126 @@ async function callPublish(payload,then){
 for(const button of $('copyBar').querySelectorAll('[data-version]')){
  button.onclick=()=>{picked=button.dataset.version;$('copyFailLocal').textContent='';syncChoice()}
 }
-function requestIntro(){
- if(!result||busy||example||changed)return
- const model=result,sourceId=scopeOfWriter()
- const facts=[...new Set([model.short.ko,...Object.values(model.long.ko)].filter(Boolean))].join('\n\n')
- copyScreen('맥에서 1번 카피 작성')
- copyInfo('첫 화면에 보일 강점과 게스트가 보낼 하루를 담아 한국어와 영어로 각각 작성해요. 맥이 온라인일 때 순서대로 처리해요.')
- const stay=copyInput(reviewMain,'숙소명 · 지점 · 층', $('name').value.trim()||model.name||'')
- stay.maxLength=90
- const input=copyInput(reviewMain,'공개할 수 있는 사실만 남겨 주세요',facts,'area')
- input.maxLength=3900
- copyInfo('잘못된 내용은 지우고, 가까운 명소나 사진에서 보이는 장점을 보태 주세요. 위 두 칸만 맥에 전달하고 운영자 계정에 30일간 보관해요.')
- pubButton('취소',closeReview)
- pubButton('한영 초안 요청',()=>{
-  if(result!==model||changed||sourceId!==scopeOfWriter()||busy)return $('copyFail').textContent='숙소 자료를 다시 확인해 주세요.'
-  if(!stay.value.trim()||!input.value.trim()||[...input.value.trim()].length>3900)return $('copyFail').textContent='숙소명과 확인한 사실을 입력하세요. 본문은 최대 3,900자예요.'
-  callPublish({op:'compose',variant:'one',requested:true,sourceId,stay:stay.value.trim(),facts:input.value.trim()},showJob)
+// The signed Mac job receives listing facts, never the browser's draft or the customer's files.
+let waitingCopy=null
+function publicCopyFacts(args){
+ const groups=[
+  ['호스트 답변',args.form],['추가 메모',args.memo],['확인 자료',args.prefill],
+  ['기존 공개 문구',args.listing],['등록 편의시설',args.registered],['기획 제안 · 미확인',args.plan]
+ ]
+ const facts=[]
+ for(const [title,raw] of groups){
+  const lines=safeStudioText(String(raw||'').split('\n').filter(line=>!/(?:https?:|www\.|(?:[\w가-힣]+(?:로|길)\s*\d+)|(?:[가-힣]+동|[가-힣]+리)\s*\d+[-–]\d+|(?:^|\D)01[016789][ -.]*\d{3,4}[ -.]*\d{4}|호스트\s*개인|성함|호스트명|예약\s*코드|객실\s*번호|출입방법|현관\s*비번|계정|고객\s*이름|고객\s*정보|개인\s*메일|^이름\s*[:：]|\w+@|[0-9]{2,}호(?:실)?\s|^주소\s*[:：]|카카오톡\s*ID)/i.test(line)).join('\n')).split('\n').map(x=>x.trim()).filter(line=>line&&
+   !/상세\s*주소|숙소\s*주소|도로명|번지|호실|예약자|고객명|실명|성명|호스트\s*(성함|이름)|개인정보|비공개|계약|수익|매출|매입|수수료|내부\s*(메모|용도)|우편번호|계좌|공동현관|출입\s*(코드|번호)|도어락|키박스|공유기\s*암호|문자\s*인증|입금|주민등록|와이파이\s*(비밀|암호)|[가-힣]+님[\s,]|www\.|@|(?:\d[ -.]*?){10,}|주소지|세부주소|[0-9]+동\s*\d+호|\[비공개\]/i.test(line))
+  if(lines.length)facts.push('['+title+']\n'+[...new Set(lines)].join('\n'))
+ }
+ const text=facts.join('\n\n').normalize('NFC')
+ if(!text)throw Error('공개할 숙소 정보가 필요해요. 숙소 위치나 공간의 장점을 답변 또는 메모에 적어 주세요.')
+ if([...text].length>16000)throw Error('숙소 자료가 16,000자를 넘어요. 중복 답변이나 기획서 페이지를 줄여 주세요.')
+ return text
+}
+function bothVersions(row,base){
+ const model={name:row.stay,short:{},long:{},questions:base?.questions||[],amenities:base?.amenities||[],sources:base?.sources||[],pairId:row.id}
+ for(const code of ['ko','en']){
+  const section=row.texts?.[code]
+  if(!section?.short||!section.intro)throw Error('두 버전이 모두 준비됐는지 문구 작업 내역을 확인해 주세요.')
+  model.short[code]=section.short
+  model.long[code]=Object.fromEntries(keys.map(k=>[k,section[k]||'']))
+ }
+ return model
+}
+function applyBoth(model){
+ result=model
+ example=false;changed=false;lang='ko'
+ setTab('short')
+ paint()
+ toast('1번과 2번이 완성됐어요. 각 탭에서 한영 문구를 확인하세요.')
+}
+function reviewBoth(row){
+ const pair=bothVersions(row)
+ copyInfo('작성한 한영 원고예요. 두 버전을 비교한 후 올릴 문구를 선택하세요.')
+ for(const [label,version] of [['1번 · 소개글 완성형','one'],['2번 · 상세 안내','two']]){
+  pubNode('h3',label)
+  showStrings(currentChoice(pair,version))
+ }
+ pubButton('내역',openCopyList)
+ const other=scopeOfWriter()!==null&&scopeOfWriter()!==row.source_id
+ const stay=$('name').value.trim()||result?.name||''
+ if(other||stay&&stay.normalize('NFC')!==row.stay){
+  copyInfo('다른 숙소를 작성 중이에요. 이 숙소를 다시 열면 원고를 편집할 수 있어요.')
+  return
+ }
+ pubButton('작성 화면에서 보기',()=>{
+  if(busy||result&&result.pairId!==row.id&&!confirm('현재 작성 중인 원고를 이 숙소의 두 버전으로 바꿀까요?'))return
+  stopWaiting()
+  closeReview()
+  applyBoth(pair)
+  inView()
  },reviewFoot,'cta')
 }
-$('composeIntro').onclick=requestIntro
+function stopWaiting(){
+ if(!waitingCopy)return
+ clearTimeout(waitingCopy.timer)
+ waitingCopy=null
+ $('generate').disabled=busy
+ $('draftProgress').hidden=true
+ syncChoice()
+}
+function trackBoth(job,base,snapshot){
+ stopWaiting()
+ const watch=waitingCopy={id:job.id}
+ const panel=$('draftProgress')
+ panel.hidden=false
+ $('generate').disabled=true
+ $('draftJobs').onclick=openCopyList
+ const update=msg=>{$('draftMessage').textContent=job.stay+' · '+msg}
+ update('맥에서 1번과 2번을 함께 작성할 예정이에요. 이 창을 닫아도 내역에 남아요.')
+ const check=async()=>{
+  if(waitingCopy!==watch)return
+  try{
+   const row=await copyAction({op:'read',id:job.id})
+   if(waitingCopy!==watch)return
+   if(row.id!==job.id||!row.compose||!row.both||row.stay!==job.stay||(row.source_id||null)!==snapshot.id){
+    stopWaiting();warn('숙소가 일치하는지 문구 작업 내역에서 확인해 주세요.');return
+   }
+   if(row.state==='review'){
+    stopWaiting()
+    if(result!==snapshot.model||scopeOfWriter()!==snapshot.id||JSON.stringify(draftData())!==snapshot.data){
+     paint()
+     toast('두 버전이 완성됐어요. 문구 작업 내역에서 확인하세요.');return
+    }
+    if(reviewDialog.open){
+     if(reviewDialog.dataset.watching!==job.id){toast('두 버전이 완성됐어요. 문구 작업 내역에서 확인하세요.');return}
+     closeReview()
+    }
+    applyBoth(bothVersions(row,base))
+    return
+   }
+   if(!['draft','translating'].includes(row.state)){
+    stopWaiting();warn(row.note||'작성이 중단됐어요. 숙소 자료를 확인해 주세요.');return
+   }
+   update(row.state==='draft'?'작성 대기 중이에요. 맥이 온라인일 때 15분마다 요청을 확인해요.':'한국어와 영어로 두 버전을 작성 중이에요. 이 화면에 자동으로 표시돼요.')
+  }catch(e){
+   if(waitingCopy!==watch)return
+   update('연결을 다시 확인 중이에요. 접수한 요청은 문구 작업 내역에 있어요.')
+  }
+  if(waitingCopy===watch)watch.timer=setTimeout(check,20000)
+ }
+ watch.timer=setTimeout(check,4500)
+}
+async function writeBoth(args){
+ const id=scopeOfWriter()
+ const facts=publicCopyFacts(args)
+ let base
+ try{base=webCopy(args,true)}catch{base=null}
+ const stay=safeStudioText(args.name||takeValue(hostPairs(args),/^숙소명|^숙소 이름|^지점명/)).trim().normalize('NFC')
+ if(!stay||stay==='숙소')throw Error('문구 작업 내역에서 찾을 수 있도록 숙소명을 입력해 주세요.')
+ const snapshot={id,model:result,data:JSON.stringify(draftData())}
+ const job=await copyAction({op:'writeBoth',variant:'one',sourceId:id,stay,facts,requested:true})
+ if(!job?.both||!job.compose||!job.id||job.stay!==stay)throw Error('두 버전 접수 상태를 문구 작업 내역에서 확인해 주세요.')
+ trackBoth(job,base,snapshot)
+}
+// Requests from the previous release can still be reviewed in history.
 function readIntro(row){
  const {ko,en}=row.texts
  showStrings(row.texts)
@@ -630,7 +734,7 @@ function readIntro(row){
  },reviewFoot,'cta')
 }
 function openVersion(){
- if(!result||!picked||changed||busy)return
+ if(!result||!picked||changed||busy||waitingCopy)return
  const mode=picked,model=result
  const stay=$('name').value.trim()||model.name||''
  const src=currentChoice(model,mode)
@@ -657,7 +761,7 @@ function openVersion(){
 }
 function openCopyList(){
  copyScreen('문구 작업 내역')
- pubNode('p','숙소를 눌러 한영 카피나 5개 언어 검토본을 확인하세요.')
+ pubNode('p','숙소를 눌러 1번과 2번 원고 또는 5개 언어 검토본을 확인하세요.')
  const listing=pubNode('div')
  const request=copyRequest
  const refresh=async()=>{
@@ -691,7 +795,13 @@ function copyCancel(row){
 function showJob(row){
  copyScreen(row.state==='review'?'언어별 문구 검토':'문구 작업 내역')
  lineCopy(row)
+ if(row.both)reviewDialog.dataset.watching=row.id
+ if(waitingCopy?.id===row.id&&!['draft','translating','review'].includes(row.state))stopWaiting()
  if(row.note)pubNode('p',row.note)
+ if(row.state==='review'&&row.both){
+  if(waitingCopy?.id===row.id)stopWaiting()
+  return reviewBoth(row)
+ }
  if(row.state==='review')return row.compose?readIntro(row):editCopyJob(row)
  const canStop=['draft','translating','approved','publishing'].includes(row.state)
  const reminders={
@@ -703,11 +813,12 @@ function showJob(row){
   help:'위 안내를 확인하고 다시 진행할 경우 새 검토본에서 승인해 주세요.',
   done:'검수가 끝났어요. 저장한 문구를 아래에서 다시 볼 수 있어요.'
  }
- if(row.compose&&canStop)copyInfo('맥에서 한국어와 영어 소개글을 준비해요. 창을 닫아도 ‘문구 작업 내역’에서 확인할 수 있어요.')
+ if(row.both&&canStop)copyInfo('맥이 온라인일 때 15분마다 요청을 확인해요. 한영 두 버전이 완성되면 문구 작업 내역에 표시돼요.')
+ else if(row.compose&&canStop)copyInfo('맥에서 한국어와 영어 소개글을 준비해요. 창을 닫아도 ‘문구 작업 내역’에서 확인할 수 있어요.')
  else copyInfo(reminders[row.state]||'작업 내역을 확인해 주세요.')
  if(canStop)pubButton('요청 중단',()=>copyCancel(row),reviewFoot,'pubDanger')
  pubButton('내역',openCopyList)
- if(row.texts)showStrings(row.texts,false)
+ if(row.texts&&!row.both)showStrings(row.texts,false)
  else if(row.compose&&row.source)pubNode('p',row.source.facts,reviewMain,'pubText')
  else if(row.source)showStrings(row.source,false)
  if(canStop){
@@ -971,15 +1082,15 @@ function bootListing(){
  const connected=webModelReady&&webMode==='ai'
  $('guideBrief').textContent=connected?'숙소 자료에서 확인한 내용을 정리하고 남은 질문을 골라요.':'고객 답변의 항목명을 사전정보 폼과 맞춰요. 내용은 직접 수정할 수 있어요.'
  $('openingState').textContent=connected?'기획서와 보정사진 분석 후 고객에게 묻기 전 내용을 확인하세요.':'PPTX에서 확인한 내용을 미리 채우고 나머지는 질문으로 남겨요.'
- if(pre)pre.textContent=connected?'AI 분석 켜짐':'브라우저 초안'
- $('disclosure').textContent=connected?'자료 전송 전 확인창이 열려요. 연락처, 출입번호와 개인정보를 빼 주세요.':'답변의 글자를 바탕으로 작성해요. 사진 분석과 AI 카피 작성은 AI를 켰을 때만 적용돼요.'
+ if(pre)pre.textContent=connected?'AI 분석 켜짐':'맥에서 작성'
+ $('disclosure').textContent=connected?'자료 전송 전 확인창이 열려요. 연락처, 출입번호와 개인정보를 빼 주세요.':'두 버전 작성 시 숙소명과 입력한 텍스트를 운영자 계정에 30일간 저장하고 연결된 맥에서 작성해요. 개인정보와 출입번호는 빼 주세요.'
  $('autoBrief').textContent=connected?'사전정보 자동 채우기':'호스트 답변 정리하기'
- $('generate').textContent=connected?'두 버전 작성하기':'답변으로 초안 만들기'
+ $('generate').textContent='두 버전 작성하기'
  $('openingAnalyze').textContent=connected?'고객용 양식 미리 채우기':'기획서로 고객 양식 채우기'
  $('writerOpt').hidden=!webModelReady
  $('writerOpt').textContent=connected?'기본 모드로 전환':'AI 분석 켜기'
- $('privacyHint').textContent=connected?'선택한 사진과 기획서 발췌, 폼 답변은 확인 후 분석 서버로 보내요.':'이 탭에서 바로 작성해요. 사진에만 있는 사실은 메모로 보완해 주세요.'
- $('writerSignal').textContent=connected?'사진 · 기획서 분석과 AI 카피 작성 사용 중':'브라우저 초안은 입력한 사실로 작성해요. 사진 속 장면은 직접 메모해 주세요.'
+ $('privacyHint').textContent=connected?'선택한 사진과 기획서 발췌, 폼 답변은 확인 후 분석 서버로 보내요.':'사진에만 있는 강점은 메모로 적어 주세요. 사진 파일은 맥으로 보내지 않아요.'
+ $('writerSignal').textContent=connected?'사진 · 기획서 분석과 AI 카피 작성 사용 중':'한 번 누르면 한국어와 영어로 1번 소개글과 2번 상세 안내를 함께 써요. 맥이 온라인일 때 15분마다 요청을 확인해요.'
 }
 function webFault(msg){if($('writerSignal'))$('writerSignal').textContent=msg}
 async function startWebWriter({request,record,reset,scope,back,intake}){
@@ -1005,7 +1116,7 @@ async function startWebWriter({request,record,reset,scope,back,intake}){
   const flags=await request('capabilities')
   webModelReady=flags.ready===true
   bootListing()
- }catch{webFault('AI 연결을 확인할 수 없어요. 브라우저 초안은 사용할 수 있어요.')}
+ }catch{webFault('맥에서 두 버전을 작성해요. 사진에서 확인한 점은 메모에 적어 주세요.')}
 }
 window.startWebWriter=startWebWriter
 window.clearListingHistory=()=>{try{sessionStorage.removeItem('tg-listing-session-v1')}catch{}}
@@ -1239,7 +1350,7 @@ function writeLocalIntro({pairs,area,name,layout,beds,cap,facility,amenity,direc
  if(!englishPlace||!englishOnly(enScene))gaps.push('브라우저의 영어 초안에서 빠진 장소나 체험은 한글과 맞는지 검토해 주세요.')
  return {ko,en,gaps}
 }
-function webCopy(args){
+function webCopy(args,checksOnly=false){
  
  const pairs=hostPairs(args)
  const existing=safeStudioText(args.listing||'').slice(0,1000).trim()
@@ -1286,6 +1397,7 @@ function webCopy(args){
  const enBeds= /각|여분|요청|준비 중|취소|예정/.test(beds)?'':countBeds
  const enTime=combine([start&&'Check-in from '+start,finish&&'Check-out by '+finish,verb&&/셀프|비대면/.test(verb)&&'Self check-in available.'])
  const enNotes=combine([park&&/불가/.test(park)&&'On-site parking is unavailable.',wifi==='무료'&&'Free Wi-Fi is provided.'])
+ if(checksOnly)return {name,amenities,questions,sources:[]}
  const short=writeLocalIntro({pairs,area,name,layout,beds,cap,facility,amenity,direct,parking,privacy,showers,start,finish,wifi,kitchen,existing,enBeds,enTime,enNotes})
  questions.unshift(...short.gaps)
  return {name,short:{ko:short.ko,en:short.en},
@@ -1352,7 +1464,7 @@ async function api(path,body){
  }
  if(path==='/opening')return webOpening(body)
  if(path==='/brief')return webFacts(body)
- return {...webCopy(body),browserDraft:true}
+ return writeBoth(body)
 }
 async function webShare(){
  try{
@@ -1393,12 +1505,12 @@ function webDraftMode(){
   if(!route)return warn('게스트용 숙소 링크를 확인해 주세요.')
   window.open(url.origin+route[0],'_blank','noreferrer,noopener')
  }
- $('how').onclick=()=>modal('리스팅 작성 도구 사용법','<ol><li>고객 답변 모음에서 숙소 하나를 열어 답변을 불러오거나, 이 화면에서 새 숙소로 시작하세요.</li><li>보정사진과 PPTX를 추가하세요. 오픈 전이라면 고객용 양식에서 채운 값을 검토하고 숙소별 링크를 만드세요.</li><li>접수 답변과 운영 메모로 초안을 만든 뒤 항목별로 고치고 복사하세요. 확정되지 않은 항목은 고객에게 먼저 확인하세요.</li><li>브라우저 초안은 호스트 답변과 선택한 자료의 글자를 정리합니다. 사진 내용 분석과 자유로운 영문 작성은 AI 연결이 필요합니다.</li><li>탭을 닫기 전에 필요한 초안은 저장해 두세요. 작성 기록은 이 브라우저에만 남습니다.</li></ol>')
+ $('how').onclick=()=>modal('리스팅 작성 도구 사용법','<ol><li>고객 답변 모음에서 숙소 하나를 열어 답변을 불러오거나, 이 화면에서 새 숙소로 시작하세요.</li><li>보정사진과 PPTX를 추가하세요. 오픈 전이라면 고객용 양식에서 채운 값을 검토하고 숙소별 링크를 만드세요.</li><li>접수 답변과 운영 메모로 초안을 만든 뒤 항목별로 고치고 복사하세요. 확정되지 않은 항목은 고객에게 먼저 확인하세요.</li><li>‘두 버전 작성하기’를 한 번 누르면 맥에서 1번 소개글과 2번 공간별 안내를 각각 한영으로 써요. 창을 닫았다면 ‘문구 작업 내역’에서 숙소를 선택하세요.</li><li>맥에서 완성된 원고는 문구 작업 내역에서 30일간 볼 수 있어요. 직접 고친 내용은 기록에 저장해 두세요.</li></ol>')
 }
 function freeze(v){
  busy=v
  for(const id of ['fields','example','past','fresh','generate','tabsArea'])if($(id))$(id).inert=v
- $('generate').disabled=v
+ $('generate').disabled=v||!!waitingCopy
 }
 const rawFile=file=>new Promise((resolve,reject)=>{
  const reader=new FileReader()
@@ -1487,6 +1599,7 @@ function photosView(){
  $('addImages').querySelector('small').textContent=gallery.length?'다른 사진도 추가할 수 있어요':'저장한 HTML을 놓으세요'
 }
 function changedInputs(){
+ if(waitingCopy){stopWaiting();toast('기존 자료로 작성한 원고는 문구 작업 내역에서 확인하세요.')}
  if(result){picked='';queueMicrotask(syncSource)}
  if(operatorRows.length)clearOpening()
  if(!$('draftPanel').hidden)$('guideBrief').textContent='자료를 수정했어요. 새 정보로 질문을 줄이려면 다시 분석하세요.'
@@ -1828,6 +1941,7 @@ const showHistory=()=>{
 function recent(){try{return JSON.parse(sessionStorage.getItem('tg-listing-session-v1')||'[]')}catch{return []}}
 function remember(list){try{sessionStorage.setItem('tg-listing-session-v1',JSON.stringify(list));return true}catch{toast('저장 공간이 부족해요. 파일 저장을 이용해 주세요.');return false}}
 function blank(){
+ stopWaiting()
  resetHostLink()
  $('activeLink').hidden=true;studioBridge?.reset()
  clearOpening();$('openingScope').value=''
@@ -1887,21 +2001,14 @@ function paint(){
  $('tools').hidden=!active||busy
  $('endHint').hidden=active||busy
  $('status').className='count'+(active?' live':'')
- $('status').textContent=busy?'작성 중':example?'가상 예시':active?(result.browserDraft?'기본 초안':'초안 완성'):'작성 전'
+ $('status').textContent=busy?'작성 중':waitingCopy?'작성 대기':example?'가상 예시':active?(result.browserDraft?'기본 초안':'초안 완성'):'작성 전'
  if(!changed){$('note').textContent='';$('note').className=''}
  if(!result){
   const hint=gettingStarted[['short','long','checks'].indexOf(tab)]
-  $('content').innerHTML='<div class="empty"><div class="paperArt" aria-hidden="true"><div class="paper"></div><div class="paper front"><div class="frame"></div><i></i><i></i><i></i></div><span class="spark">✦</span><span class="spark2">✦</span><span class="spark3">✦</span></div><h3>'+hint[0]+'</h3><p>'+hint[1]+'<br>자료를 넣고 두 버전 작성을 눌러주세요.</p><button id="trySample">예시 결과 보기　→</button></div>'
+  $('content').innerHTML='<div class="empty"><div class="paperArt" aria-hidden="true"><div class="paper"></div><div class="paper front"><div class="frame"></div><i></i><i></i><i></i></div><span class="spark">✦</span><span class="spark2">✦</span><span class="spark3">✦</span></div><h3>'+hint[0]+'</h3><p>'+hint[1]+'<br>자료를 넣고 ‘두 버전 작성하기’를 눌러주세요.</p><button id="trySample">예시 결과 보기　→</button></div>'
   return
  }
  const html=[]
- if(tab==='short'&&result.composed){
-  html.push('<p class="copyContext"><b>맥에서 작성한 1번 · '+[...result.short[lang]].length+'자</b>한영 문구를 가져왔어요.</p>')
- }else if(tab==='short'&&result.browserDraft){
-  const count=Array.from(result.short[lang]||'').length
-  const hint=count<190?'확인된 내용이 적어요. 위치, 대표 공간, 주변에서 즐길 일을 보태 주세요.':'입력한 사실을 정리했어요.'
-  html.push('<p class="copyContext"><b>브라우저 초안 · '+count+'자</b>'+hint+' 아래 ‘맥에서 1번 카피 작성’을 누르면 한영 문구를 새로 작성해요.</p>')
- }
  if(tab==='checks'){
   html.push('<div class="todo"><h3>호스트에게 확인할 내용 '+result.questions.length+'개</h3>'+
    (result.questions.length?'<ol>'+result.questions.map(q=>'<li>'+esc(q)+'</li>').join('')+'</ol><button data-action="ask" class="plain">'+icon('copy')+'질문 복사</button>':'<p>추가로 확인할 질문이 없어요.</p>')+'</div>')
@@ -1962,6 +2069,7 @@ $('content').oninput=e=>{
 window.addEventListener('resize',()=>$('content').querySelectorAll('textarea').forEach(grow))
 const filtered=s=>s.split('\n').filter(l=>!/비밀번호|비번|계좌번호|도어락 번호|전화번호|주민번호|여권번호|연락처|이메일|password|passcode|door code|phone number|e-?mail/i.test(l)).join('\n')
 function waitView(i){
+ if(webMode==='local'){$('content').innerHTML='<div class="empty"><div class="busy"></div><h3 role="status">두 버전을 접수하고 있어요</h3><p>접수되면 이 창을 닫아도 돼요.</p></div>';return}
  $('content').innerHTML='<div class="empty"><div class="busy"></div><h3 role="status">리스팅을 작성하고 있어요</h3><p>선택한 자료를 정리하고 있어요.<br>완성될 때까지 이 창을 열어두세요.</p><p id="elapsed"></p></div>'
 }
 let published=false,roomSource='',autoRows=[],sentQuestions=[]
@@ -1972,7 +2080,7 @@ function setRoute(isOpen){
  $('preparing').setAttribute('aria-pressed',String(!isOpen))
  $('opened').setAttribute('aria-pressed',String(isOpen))
  const generate=$('generate')
- const caption=webMode==='ai'?'두 버전 작성하기':'답변으로 초안 만들기'
+ const caption='두 버전 작성하기'
  if(generate.lastChild.nodeType===3)generate.lastChild.textContent=caption
  else generate.append(caption)
  $('guideBrief').textContent=isOpen?'기존 소개와 기획서를 대조해 호스트에게 확인할 질문을 최대 5개로 추려요.':'응답을 먼저 정리하고 남은 질문을 검토하세요.'
@@ -2312,10 +2420,10 @@ for(const id of ['name','memo','openingScope','slideList'])$(id).addEventListene
 
 setRoute(location.hash==='#open')
 $('generate').onclick=async()=>{
- if(busy)return
+ if(busy||waitingCopy)return
  warn()
  const args=await prepareInputs(false)
- if(!args)return
+ if(!args||busy||waitingCopy)return
  freeze(true)
  $('tools').hidden=$('endHint').hidden=true
  $('status').textContent='작성 중'
@@ -2326,9 +2434,10 @@ $('generate').onclick=async()=>{
  try{
   await attachments(args)
   const data=await api('/create',args)
+  if(!data)return
   result=data;lang='ko';example=false;changed=false
   setTab('short')
-  toast(data.browserDraft?'브라우저에서 초안을 만들었어요. 호스트 답변과 빠진 강점을 확인해 주세요.':'소개글과 편의시설 대조표가 준비됐어요.')
+  toast('한영 두 버전과 편의시설 대조표가 준비됐어요.')
  }catch(err){warn(err.message)}
  finally{clearInterval(timer);freeze(false);paint()}
 }
