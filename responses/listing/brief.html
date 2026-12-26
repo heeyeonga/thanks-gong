@@ -1,0 +1,446 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; form-action 'none'; base-uri 'none'">
+<title>숙소 사전정보 폼</title>
+<style>
+:root{--ink:#1b332c;--green:#185640;--pale:#eaf3ed;--muted:#65746d;--line:#dbe3dd;--paper:#f7f8f4}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.55 -apple-system,BlinkMacSystemFont,'Apple SD Gothic Neo',sans-serif;letter-spacing:-.025em;word-break:keep-all}
+[hidden]{display:none!important}
+h1,h2,h3,p{margin:0}
+button,input,select,textarea{font:inherit;color:inherit;letter-spacing:inherit}
+button{cursor:pointer;background:white;border:1px solid var(--line);border-radius:10px;padding:10px 16px;font-weight:600}
+button:hover{border-color:var(--green);color:var(--green)}
+button:focus-visible,input:focus,select:focus,textarea:focus,summary:focus-visible{outline:3px solid #96c9b5;outline-offset:2px}
+.primary,.primary:hover{background:var(--green);color:white;border-color:var(--green)}
+.plain{background:transparent;padding:5px;border:0;font-size:14px;color:var(--green)}
+.wrap{max-width:1020px;width:92%;margin:auto}
+header{background:white;border-bottom:1px solid var(--line)}
+header div,.foot,.between{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+header div{height:66px}
+.brand{font:600 24px Georgia,serif;letter-spacing:-.8px;color:var(--green);display:flex;gap:10px;align-items:center}
+.brand:before{content:"";border-radius:18px 18px 2px 2px;border:4px solid;width:14px;height:17px;box-shadow:inset 0 0 0 3px white;background:var(--green)}
+.intro{padding:34px 0 25px}
+h1{font-size:32px;letter-spacing:-1.3px}
+p,small{color:var(--muted)}
+.intro p{margin-top:6px}
+.layout{display:grid;grid-template-columns:218px minmax(0,1fr);gap:30px;align-items:start;padding-bottom:50px}
+aside{position:sticky;top:20px}
+nav{display:grid;gap:5px}
+nav button{background:none;border:none;text-align:left;display:flex;gap:12px;align-items:center;color:#52655b;padding:13px 14px}
+nav button:before{content:"";border:1.5px solid #acbcb1;width:10px;height:10px;border-radius:50%}
+nav button.filled:before{background:var(--green);border-color:var(--green)}
+nav button[aria-current]{background:#e5efe8;color:var(--green);font-weight:750}
+nav button[aria-current]:before{border:3px solid var(--green);width:7px;height:7px}
+aside p{font-size:13px;margin:22px 12px;line-height:1.75}
+article{background:white;border-radius:18px;border:1px solid var(--line);padding:29px 34px;box-shadow:0 4px 24px #233d2b04;min-width:0}
+h2{font-size:23px;letter-spacing:-.8px}
+h3{font-size:16px}
+.sub{font-size:14px;margin-top:5px}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px 15px;margin:23px 0}
+.wide{grid-column:1/-1}
+.field{min-width:0}
+label,legend{font-size:14px;font-weight:650;display:block;margin-bottom:7px}
+fieldset{padding:0;border:0;min-width:0;margin:0}
+legend{padding:0}
+input,textarea,select{width:100%;border:1px solid #d5dfd7;background:#fff;padding:11px 12px;font-size:15px;border-radius:9px;min-height:46px}
+textarea{min-height:82px;resize:vertical;display:block}
+::placeholder{color:#86938c;font-size:14px}
+small{display:block;font-size:13px;margin-top:6px}
+.chips{display:flex;flex-wrap:wrap;gap:7px}
+.chips button{font-size:14px;font-weight:500;border-radius:22px;padding:8px 15px}
+[aria-pressed=true]{color:var(--green);background:var(--pale);border-color:#6c9c85;font-weight:650}
+.chips [aria-pressed=true]:before{content:'✓ ';font-weight:700}
+.bed{display:grid;grid-template-columns:1fr 1.65fr;gap:9px;margin:9px 0}
+.bed button{justify-self:end;grid-column:1/-1;font-size:13px;padding:0}
+#moreBed{padding:7px 12px;font-size:14px;color:var(--green)}
+.amenity{display:flex;justify-content:space-between;gap:8px;align-items:center;border-bottom:1px solid #edf0ec;padding:8px 0}
+.amenity span{font-size:14px;font-weight:600}
+.amenity button{border-radius:7px;font-size:13px;padding:6px 11px;font-weight:500}
+.amenity button:last-child[aria-pressed=true]{background:#f8ede5;color:#8d4125;border-color:#ca9674}
+details{margin:15px 0}
+summary{cursor:pointer;font-weight:650;color:var(--green)}
+details .grid{margin:14px 0}
+.foot{border-top:1px solid var(--line);padding-top:20px;margin-top:26px}
+#count{font-size:13px;color:var(--green);font-weight:600}
+#review{font-size:14px;line-height:1.7;padding:15px 17px;background:#f6f8f5;white-space:pre-wrap;overflow-wrap:anywhere;border-radius:10px;margin:19px 0}
+#status{color:#8a431e;font-size:14px;margin-top:10px}
+#status:empty{display:none}
+@media(max-width:760px){
+ .wrap{width:93%}header div{height:57px}.brand{font-size:21px}h1{font-size:26px}
+ .intro{padding:21px 0 18px}.intro p{font-size:14px}
+ .layout{display:block}aside{position:static}aside p{display:none}
+ nav{display:flex;overflow:auto;margin-bottom:14px;gap:2px;scrollbar-width:none}
+ nav button{font-size:14px;gap:6px;white-space:nowrap;padding:9px 10px}
+ article{padding:21px 17px}h2{font-size:21px}
+ .grid{gap:17px 10px}.chips button{padding:8px 11px}
+ .amenity .chips{gap:4px}.amenity button{font-size:12px;padding:8px}
+ .amenity span{font-size:13px}.amenity{flex-wrap:wrap}
+ .bed{grid-template-columns:1fr}.foot button{font-size:14px;padding:10px 13px}
+ input,textarea,select{font-size:16px}
+}
+.fromInfo{grid-column:1/-1;font-size:12px;color:#29604a;white-space:normal;overflow-wrap:anywhere}.amenity:has(.fromInfo){flex-wrap:wrap}.amenity .fromInfo{width:100%}
+</style>
+</head>
+<body>
+<header><div class="wrap"><b class="brand">땡스공</b><button type="button" class="plain" id="save">답변 파일 저장 ↓</button></div></header>
+<main class="wrap">
+<div class="intro"><h1>숙소 사전정보</h1><p>한 숙소, 한 층씩 작성해 주세요. 사진은 이미 받은 자료를 사용해요. 스타일링 기획서와 달라진 점 위주로 알려주세요. 모르는 항목은 비워 두셔도 돼요.</p></div>
+<div class="layout">
+<aside><nav aria-label="작성 항목" id="nav"></nav><p>작성 중에도 답변을 파일로 저장할 수 있어요. 창을 닫기 전에 저장해 주세요.</p></aside>
+<article>
+<div class="between"><h2 id="title" tabindex="-1"></h2><span id="count"></span></div>
+<p class="sub" id="hint"></p>
+<form id="answers" autocomplete="off"></form>
+<section id="finish" hidden>
+<div id="review"></div>
+<div class="between"><button id="copy">답변 복사</button><button id="apply" class="primary">답변 파일 저장 ↓</button></div>
+</section>
+<div class="foot"><button id="prev">← 이전</button><button id="next" class="primary">다음 →</button></div>
+<p id="status" role="status"></p>
+</article>
+</div>
+</main>
+<script>
+'use strict'
+const $=id=>document.getElementById(id)
+const direct=location.hash==='#write' && !!window.opener
+const sections=[]
+let grid,dirty=false,step=0
+function el(tag,props={},parent){
+ const item=document.createElement(tag)
+ Object.assign(item,props)
+ if(parent)parent.append(item)
+ return item
+}
+function group(title,hint){
+ grid=el('section',{className:'grid',hidden:true},$('answers'))
+ sections.push({title,hint,grid})
+}
+function field(key,label,example='',type='text',half=false){
+ const box=el('div',{className:'field'+(half?'':' wide')},grid)
+ const title=el('label',{textContent:label,htmlFor:key},box)
+ const input=el(type==='area'?'textarea':'input',{id:key,placeholder:example},box)
+ if(type!=='area')input.type=type
+ input.maxLength=type==='area'?2500:250
+ if(type==='number'){input.min=0;input.max=10000}
+ return box
+}
+function choices(key,label,options,multiple=false){
+ const block=el('fieldset',{className:'wide'},grid)
+ el('legend',{textContent:label},block)
+ chips(block,key,options,multiple)
+ return block
+}
+function chips(container,key,items,multiple=false){
+ const row=el('div',{className:'chips',id:key},container)
+ for(const text of items){
+  const button=el('button',{type:'button',textContent:text},row)
+  button.setAttribute('aria-pressed','false')
+  button.onclick=()=>{
+   const on=button.getAttribute('aria-pressed')==='true'
+   if(!multiple)for(const other of row.children)other.setAttribute('aria-pressed','false')
+   button.setAttribute('aria-pressed',String(!on))
+   edit()
+  }
+ }
+}
+function extra(title,build){
+ const outer=grid
+ const details=el('details',{className:'wide'},outer)
+ el('summary',{textContent:title},details)
+ grid=el('div',{className:'grid'},details)
+ build()
+ grid=outer
+}
+function addBed(){
+ const row=el('div',{className:'bed'},$('beds'))
+ const index=++bedId
+ el('input',{placeholder:'공간 이름',ariaLabel:'공간 이름 '+index,maxLength:55},row)
+ el('input',{placeholder:'침대 종류와 수량',ariaLabel:'침대 종류와 수량 '+index,maxLength:200},row)
+ const remove=el('button',{type:'button',className:'plain',textContent:'이 줄 삭제'},row)
+ remove.onclick=()=>{row.remove();edit()}
+ return row
+}
+
+group('기본 정보','같은 건물에 여러 숙소가 있다면 이번에 소개할 층이나 객실을 적어 주세요.')
+field('stay','숙소명 · 지점 · 층 (필수)','숙소 이름과 층을 함께 적어주세요')
+field('area','숙소 위치','시·구·동 또는 가까운 역과 동네 이름')
+el('small',{textContent:'길찾기 조사에 필요한 경우 번지까지 적어도 돼요. 상세 주소는 공개 문구에서 제외해요.'},$('area').parentElement)
+field('type','건물과 숙소 유형','아파트, 단독주택, 한옥, 다세대주택 등')
+choices('scope','게스트가 사용하는 범위',['숙소 전체 단독','건물의 한 층 단독','개인실','다인실','기타'])
+field('base','기본 요금에 포함된 인원','명','number',true)
+field('max','최대 숙박 인원','명','number',true)
+field('finalSetup','기획서와 달라진 점','최종 운영 층, 달라진 가구나 조명, 실제로 제공하기로 한 서비스 등','area')
+field('fee','추가 인원 요금과 침구 조건','몇 명부터, 1인 1박당 금액, 유아 기준, 추가 침구 등')
+extra('추천 게스트나 숙소의 강점을 더 알려주실래요?',()=>{
+ choices('guests','특히 추천하는 게스트를 모두 골라주세요',['가족','아이 동반','친구 모임','커플','혼자 여행','출장','장기 체류'],true)
+field('selling','이 숙소에서 꼭 경험해 봤으면 하는 게 있나요?','기억에 남을 장면, 새로 바꾼 시설, 침구, 주변 산책로 등 가장 자신 있는 점을 적어주세요.','area')
+})
+extra('기존 리스팅이나 참고 자료가 있어요',()=>{
+ field('link','이번 숙소의 공개 리스팅 또는 소개 링크','https://…')
+ field('current','에어비앤비에 현재 등록한 편의시설','현재 등록 목록을 그대로 붙여 넣어 주세요.','area')
+})
+
+group('공간과 침대','같은 방을 여러 각도로 찍어도 침대는 한 번만 세요. 게스트가 실제로 쓰는 공간을 기준으로 알려주세요.')
+field('floor','숙소 층과 출입 동선','반지하, 복층, 현관까지 오르는 계단 수, 공용 복도 등')
+choices('lift','엘리베이터 이용',['객실 층까지 가능','일부 구간만 가능','없음','계단 없이 출입'])
+field('rooms','침실 수','개','number',true)
+field('seats','식탁에 앉을 수 있는 인원','명','number',true)
+const beds=el('div',{className:'wide'},grid)
+el('h3',{textContent:'공간별 침대 구성'},beds)
+el('small',{textContent:'침대 크기와 개수를 적어주세요. 소파베드나 바닥 매트도 추가할 수 있어요.'},beds)
+el('div',{id:'beds'},beds)
+let bedId=0
+const firstBed=addBed()
+firstBed.children[0].placeholder='예) 침실 1'
+firstBed.children[1].placeholder='예) 퀸 1개, 싱글 1개'
+el('button',{id:'moreBed',textContent:'＋ 공간 추가',type:'button'},beds).onclick=()=>addBed().firstElementChild.focus()
+field('showers','샤워 가능한 욕실','개','number',true)
+field('toilets','샤워가 안 되는 별도 화장실','개','number',true)
+field('bath','욕실별 구성과 사용 범위','각 욕실의 변기, 샤워기, 욕조 유무와 공용 여부')
+field('areas','게스트 전용 공간과 함께 쓰는 공간','거실, 주방, 테라스, 마당, 세탁실 등을 누가 이용할 수 있나요? 별도 출입구나 출입 제한 공간도 적어주세요.','area')
+
+group('편의시설','게스트가 쓸 수 있는 항목만 표시해 주세요. 다시 누르면 선택이 풀려요. 빈칸은 미확인으로 처리해요.')
+function equipment(title,names){
+ const block=el('div',{className:'wide'},grid)
+ el('h3',{textContent:title},block)
+ for(const name of names){
+  const row=el('div',{className:'amenity',role:'group',ariaLabel:name},block)
+  el('span',{textContent:name},row)
+  chips(row,'item'+document.querySelectorAll('.amenity').length,['제공','요청 시','미제공'])
+ }
+}
+equipment('냉난방과 업무',['에어컨','난방','와이파이','업무용 책상','TV'])
+field('climate','냉난방 위치와 조절 방법','방별 기기 수, 개별 조절 여부, 계절별 제한 등')
+field('media','인터넷과 TV 이용 조건','측정한 와이파이 속도, OTT 이용 시 개인 계정 필요 여부 등')
+choices('cook','주방에서 가능한 조리',['취사 가능','간단한 조리만','데우기만','조리 불가'])
+equipment('주방과 세탁',['냉장고','조리용 레인지','전자레인지','식기·조리도구','전기포트','커피머신','세탁기','건조기','세탁세제'])
+equipment('욕실과 유아용품',['온수','수건','샴푸','린스','바디워시','헤어드라이어','아기 침대','유아 식탁의자'])
+field('details','추가 제공품과 이용 조건','추가 의자, 수건 수량, 조리 제한, 공용 세탁실, 유료 품목, 아기용품 신청 기한 등','area')
+equipment('안전 설비',['화재경보기','일산화탄소 경보기','소화기','구급상자'])
+field('safety','안전 설비 위치와 작동 확인','설치한 곳과 최근 점검 여부를 알고 계시면 적어주세요.')
+
+group('위치와 교통','알고 있는 경로만 적어주세요. 노선과 이동 시간은 문구를 작성할 때 확인해요.')
+field('stop','가까운 역이나 버스 정류장','역명, 노선, 출구, 숙소까지 걸리는 시간, 오르막 여부 등')
+extra('주변 상점이나 명소를 추천하고 싶어요',()=>{
+field('shops','걸어서 이용할 만한 곳','편의점, 약국, 식당, 카페, 시장 이름과 숙소에서 걸리는 시간')
+field('sights','추천하는 명소와 이동 방법','어떤 게스트에게 좋은지, 숙소 또는 역에서 교통수단과 소요 시간, 환승 등','area')
+})
+extra('공항 오가는 길을 알고 있어요',()=>{
+ field('arrive','공항에서 숙소로 올 때','공항명, 노선, 하차 정류장, 환승 지점 등')
+ field('depart','숙소에서 공항으로 갈 때','공항명, 타는 정류장과 방향, 환승 지점 등')
+})
+choices('parking','주차',['숙소 내 무료','숙소 내 유료','주변 주차장만','주차 불가'])
+field('parkInfo','주차 조건','가능 대수, 차량 크기 제한, 요금, 사전 예약, 주차장에서 오는 길 등')
+
+group('운영과 규칙','예약 전에 알아야 할 조건을 적어주세요. 출입 비밀번호, 개인 연락처, 계좌번호는 제외해 주세요.')
+field('inTime','체크인 시작','', 'time',true)
+field('outTime','체크아웃 마감','', 'time',true)
+choices('entry','입실 방법',['셀프 체크인','호스트 대면','프런트','별도 안내'])
+choices('bags','짐 보관',['입실 전','퇴실 후','불가'])
+field('bagsInfo','짐 보관 시간과 조건','가능한 시간대, 장소, 비용, 사전 요청 여부')
+field('flex','얼리 체크인과 레이트 체크아웃','각각 가능 여부, 시간, 요금, 사전 요청 조건')
+field('longStay','장기 숙박 혜택과 추가 비용','최소 숙박일, 할인 조건, 중간 청소, 별도 요금 등')
+field('host','호스트가 제공하는 도움','사용 언어, 문의 방법, 응대 시간, 별도로 제공하는 서비스 등')
+choices('pets','반려동물 동반',['가능','조건부 가능','불가'])
+choices('smoke','흡연 규칙',['전 구역 금연','실내 금연','지정 구역만 가능'])
+choices('camera','외부에 보안 카메라가 있나요?',['있음','없음'])
+field('cameraNote','카메라 위치와 촬영 범위','설치된 경우만 적어주세요. 출입구, 주차장 등')
+field('rules','예약하기 전에 꼭 알아야 할 점','소음과 정숙 시간, 방문객, 파티, 반려동물 비용, 아이 동반 시 주의할 점, 취소 조건 등','area')
+field('other','그 밖에 강조하거나 빼고 싶은 내용','사진에는 있지만 게스트가 쓸 수 없는 물건이나 다른 층의 시설 등','area')
+group('답변 확인',direct?'아래 내용을 확인하고 리스팅 작성 화면에 반영해 주세요.':'답변 파일을 저장해 요청한 담당자에게 보내 주세요. 복사해서 메시지로 보내셔도 돼요.')
+
+const last=sections.length-1
+const channel=direct?window.opener:null
+let saved=''
+function edit(){
+ dirty=true
+ $('status').textContent=''
+ $('nav').children[step].classList.toggle('filled',values(sections[step].grid).length>0)
+}
+function values(section){
+ const lines=[]
+ for(const field of section.querySelectorAll('.field,fieldset,.amenity,.bed')){
+  if(field.classList.contains('bed')){
+   const [place,beds]=[...field.querySelectorAll('input')].map(input=>input.value.trim())
+   if(place || beds)lines.push((field.dataset.origin==='숙소 사진'?'[사진 초안] ':'')+'침대 구성 · '+(place||'공간 미확인')+' — '+(beds||'구성 확인 필요'))
+   continue
+  }
+  const title=field.querySelector('label,legend,span').textContent.replace(' (필수)','')
+  const entry=field.querySelector('input,textarea')
+  const answer=entry?entry.value.trim():[...field.querySelectorAll('[aria-pressed="true"]')].map(b=>b.textContent).join(', ')
+  const origin=field.dataset.origin
+  const prefix=origin==='숙소 사진'||origin==='기획 참고'?'['+origin+' 초안] ':''
+  if(answer)lines.push(prefix+title+' — '+answer.replace(/\n/g,'\n  '))
+ }
+ return lines
+}
+function summary(){
+ return sections.slice(0,last).map(s=>{
+  const rows=values(s.grid)
+  return rows.length?'['+s.title+']\n'+rows.join('\n'):''
+ }).filter(Boolean).join('\n\n')
+}
+function show(n,focus=true){
+ step=n
+ sections.forEach((s,i)=>{
+  s.grid.hidden=n!==i
+  const nav=$('nav').children[i]
+  if(i===n)nav.setAttribute('aria-current','step')
+  else nav.removeAttribute('aria-current')
+ })
+ $('title').textContent=sections[n].title
+ $('hint').textContent=sections[n].hint
+ $('count').textContent=(n+1)+' / '+sections.length
+ $('status').textContent=''
+ $('prev').hidden=n===0
+ $('next').hidden=n===last
+ $('next').textContent=n===last-1?'답변 확인 →':'다음 →'
+ $('finish').hidden=n!==last
+ if(n===last)$('review').textContent=summary()||'아직 작성한 답변이 없어요.'
+ if(focus){
+  $('title').focus({preventScroll:true})
+  $('nav').children[n].scrollIntoView({block:'nearest',inline:'nearest'})
+  document.querySelector('.layout').scrollIntoView({block:'start'})
+ }
+}
+function check(){
+ const problem=(id,message)=>{
+  const field=$(id)
+  show(sections.findIndex(s=>s.grid.contains(field)))
+  field.focus()
+  $('status').textContent=message
+  return false
+ }
+ if(!$('stay').value.trim())return problem('stay','숙소명이나 위치와 층을 적어주세요.')
+ for(const input of $('answers').querySelectorAll('input[type=number]')){
+  if(!input.validity.valid || (input.id==='max' && input.value==='0'))
+   return problem(input.id,'인원과 개수를 확인해 주세요. 최대 인원은 1명 이상이어야 해요.')
+ }
+ if($('base').value && $('max').value && Number($('base').value)>Number($('max').value))
+  return problem('max','최대 인원이 기본 요금에 포함된 인원보다 적어요. 두 숫자를 확인해 주세요.')
+ return true
+}
+function persist(){
+ if(!check())return
+ const text=summary()
+ const url=URL.createObjectURL(new Blob(['\uFEFF',text],{type:'text/plain;charset=utf-8'}))
+ const link=el('a',{href:url,download:$('stay').value.trim().replace(/[\\/:*?"<>|]/g,'_').slice(0,65)+' 사전정보.txt'},document.body)
+ link.click()
+ link.remove()
+ setTimeout(()=>URL.revokeObjectURL(url),30000)
+ saved=text
+ dirty=false
+ $('status').textContent='다운로드한 답변 파일을 확인해 주세요. 변경한 뒤에는 다시 저장해 주세요.'
+}
+$('apply').onclick=persist
+$('save').onclick=persist
+$('copy').onclick=async()=>{
+ if(!check())return
+ try{
+  await navigator.clipboard.writeText(summary())
+  $('status').textContent='답변을 복사했어요. 메시지나 사전정보 메모에 붙여넣어 주세요.'
+ }catch{
+  const range=document.createRange()
+  range.selectNodeContents($('review'))
+  window.getSelection().removeAllRanges()
+  window.getSelection().addRange(range)
+  $('status').textContent='선택한 답변을 복사해 주세요.'
+ }
+}
+$('answers').oninput=edit
+$('answers').onsubmit=e=>e.preventDefault()
+$('prev').onclick=()=>show(step-1)
+$('next').onclick=()=>{if(step<last-1 || check())show(step+1)}
+sections.forEach((s,i)=>{
+ el('button',{textContent:s.title,onclick:()=>{if(i!==last||check())show(i)}},$('nav'))
+})
+function applyDraft(items){
+ const notes=[]
+ let bedCount=0
+ let filled=0
+ for(const row of items){
+  const {field:key,value,source,title,evidence}=row
+  if(!value)continue
+  const photo=source==='숙소 사진'
+  if(key==='beds'){
+   const parts=value.split(/\s*[|｜]\s*/)
+   const block=bedCount++?addBed():firstBed
+   block.children[0].value=parts.length>1?parts.shift():''
+   block.children[1].value=parts.join(' · ')
+   mark(block,source,evidence)
+   filled++
+   continue
+  }
+  const input=$(key)
+  if(!input || !input.closest('form'))continue
+  if(input.classList.contains('chips')){
+   const options=[...input.children].filter(btn=>value.split(/[,·/]\s*/).map(s=>s.trim()).includes(btn.textContent))
+   if(!options.length || photo || source==='기획 참고'){
+    notes.push('['+source+'] '+title+' — '+value)
+    continue
+   }
+   for(const btn of options)btn.setAttribute('aria-pressed','true')
+  }else{
+   if(input.value && input.value!==value)continue
+   input.value=value
+   if(!input.value)continue
+  }
+  mark(input.parentElement,source,evidence)
+  filled++
+ }
+ if(notes.length){
+  $('other').value=[$('other').value,...notes].filter(Boolean).join('\n')
+  filled+=notes.length
+ }
+ for(const [i,s] of sections.entries())$('nav').children[i].classList.toggle('filled',values(s.grid).length>0)
+ if(filled)$('status').textContent=filled+'개 항목을 미리 채웠어요. 출처를 보고 실제 운영과 다른 부분만 수정해 주세요.'
+}
+function mark(container,source,evidence){
+ const note=document.createElement('small')
+ note.className='fromInfo'
+ note.textContent=source+' · '+evidence
+ container.append(note)
+ const expander=container.closest('details')
+ if(expander)expander.open=true
+ container.dataset.origin=source
+}
+
+if(direct){
+ $('apply').textContent='리스팅에 답변 넣기 →'
+ $('apply').onclick=()=>{
+  if(!check())return
+  if(channel.closed){
+   $('status').textContent='작성 창이 닫혔어요. 답변을 파일로 저장해 주세요.'
+   return
+  }
+  $('status').textContent='리스팅 작성 창에서 답변을 확인해 주세요.'
+  channel.postMessage({type:'brief-answer',name:$('stay').value.trim(),text:summary()},location.origin)
+ }
+ window.addEventListener('message',event=>{
+  if(event.source!==channel||event.origin!==location.origin)return
+  if(event.data?.type==='brief-init'&&!dirty){
+   $('stay').value=event.data.name||''
+   if(Array.isArray(event.data.facts))applyDraft(event.data.facts)
+   $('nav').children[0].classList.toggle('filled',!!$('stay').value)
+  }
+  if(event.data==='brief-applied'){
+   saved=summary();dirty=false
+   $('status').textContent='리스팅에 답변을 넣었어요. 이 창을 닫고 두 버전을 작성하세요.'
+   window.close()
+  }
+  if(event.data==='brief-cancelled')$('status').textContent='반영을 취소했어요. 숙소와 층을 다시 확인해 주세요.'
+ })
+ channel.postMessage('brief-ready',location.origin)
+}
+window.addEventListener('beforeunload',e=>{
+ if(dirty && summary()!==saved){e.preventDefault();e.returnValue=true}
+})
+show(0,false)
+</script>
+</body>
+</html>
