@@ -274,7 +274,7 @@ h1,h2,.route b{font-family:Gmarket,Pretendard,sans-serif;font-synthesis:none;let
 
 <main class="inbox" id="inboxDesk" hidden>
 
-<div class="listTitle"><h1>고객 답변 모음</h1><button type="button" id="openWriter">리스팅 작성 도구 <span aria-hidden="true">→</span></button><button type="button" id="refresh">새로고침</button><button id="disconnect">로그아웃</button></div>
+<div class="listTitle"><h1>고객 답변 모음</h1><button type="button" id="openWriter">리스팅 작성 도구 <span aria-hidden="true">→</span></button><button type="button" id="openPhotos">사진 세팅</button><button type="button" id="refresh">새로고침</button><button id="disconnect">로그아웃</button></div>
 <style>
 .formEditor{margin-top:18px;padding:24px;border:1px solid var(--line);border-radius:8px;background:var(--white)}
 .formEditor h2{font:700 21px/1.45 Pretendard,sans-serif}
@@ -323,7 +323,7 @@ h1,h2,.route b{font-family:Gmarket,Pretendard,sans-serif;font-synthesis:none;let
 <a hidden id="roomLink" target="_blank" rel="noreferrer noopener">에어비앤비 숙소 보기</a>
 
 <p class="fine">아래 답변을 가져와 이 화면에서 바로 작성할 수 있어요.</p>
-<div id="controls"><button class="primary" id="writeListing">이 숙소로 리스팅 작성</button><button id="flag">확인 완료</button><button id="copyText">답변 복사</button><button id="exportTxt">답변 TXT 저장</button></div>
+<div id="controls"><button class="primary" id="writeListing">이 숙소로 리스팅 작성</button><button type="button" id="stayPhotos">이 숙소 사진 세팅</button><button id="flag">확인 완료</button><button id="copyText">답변 복사</button><button id="exportTxt">답변 TXT 저장</button></div>
 <p role="status" id="transferMsg"></p>
 <textarea hidden id="manualCopy" aria-label="복사할 답변" readonly></textarea>
 <div id="bodyText"></div>
@@ -331,6 +331,67 @@ h1,h2,.route b{font-family:Gmarket,Pretendard,sans-serif;font-synthesis:none;let
 </section>
 </div>
 </main>
+<style>
+#photoDesk{width:min(630px,94vw);padding:0;border:1px solid var(--line);border-radius:12px;color:var(--black);background:#fff;max-height:91dvh;overflow:auto;overscroll-behavior:contain;box-shadow:0 18px 82px #130e082b}
+#photoDesk::backdrop{background:#19171368}
+#photoDesk .ptitle,#photoDesk .prow{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+#photoDesk .ptitle{position:sticky;top:0;padding:18px 24px;background:white;border-bottom:1px solid var(--line);z-index:1}
+#photoDesk h2,#photoDesk h3{margin:0;letter-spacing:-.04em}
+#photoDesk h2{font-size:23px}
+#photoDesk h3{font-size:18px}
+#photoDesk button,#photoDesk input{font:inherit;font-size:16px;border-radius:6px}
+#photoDesk button{padding:9px 14px}
+#photoDesk button:disabled{opacity:.58}
+#photoDesk .pinner{padding:19px 24px 24px}
+#photoDesk .pinner form{display:grid;gap:15px}
+#photoDesk label{display:grid;gap:6px;font-size:15px;color:var(--black);font-weight:650}
+#photoDesk input{display:block;width:100%;min-width:0;padding:11px 12px;letter-spacing:-.02em;background:white;font-weight:420}
+#photoDesk .prule{background:#f8f5ef;padding:12px 15px;line-height:1.62;font-size:15px;border-radius:6px;margin:0}
+#photoDesk #photoStart{background:var(--black);border-color:var(--black);color:white;min-height:50px;font-weight:700;width:100%}
+#photoDesk .phistory{border-top:1px solid var(--line);margin-top:20px;padding-top:18px}
+#photoDesk small,#photoDesk .ptip{display:block;line-height:1.58;font-size:14px;color:#6a6359;margin:0}
+#photoDesk .phistory small{padding-block:9px}
+#photoDesk #photoAlert:not(:empty){margin:10px 0;color:#843a22;line-height:1.55}
+#photoDesk #photoAlert.ok{color:#286448}
+#photoDesk .pitem{padding:14px 0;border-top:1px solid var(--line);overflow-wrap:anywhere;line-height:1.55}
+#photoDesk .pitem p{white-space:pre-wrap;font-size:15px;margin:0 0 10px}
+#photoDesk .pitem strong{font-size:17px}
+#photoDesk .pitem em{font-size:14px;font-style:normal;border-radius:4px;background:#f3efe7;padding:3px 8px}
+#photoDesk .pitem em[data-state="finished"]{background:#e4f2e9;color:#225739}
+#photoDesk .pitem em[data-state="working"]{background:#e6eff9;color:#23466a}
+#photoDesk .pitem em[data-state="check"]{background:#ffeedb;color:#853913}
+#photoDesk .pitem button{font-size:14px;padding:6px 10px}
+#photoDesk a{text-decoration:underline;text-underline-offset:3px;font-size:15px}
+#photoDesk #photoSelection:empty{display:none}
+#photoDesk [hidden]{display:none!important}
+#photoDesk #photoSelection{background:var(--sand);font-size:15px;font-weight:650;padding:8px 11px;border-radius:4px}
+#photoDesk .pbody{display:block}
+#photoDesk #photoSwitch{color:var(--accent);border:none;background:transparent;padding-inline:0;font-weight:650;font-size:15px}
+#photoDesk input:focus{outline:2px solid var(--accent);outline-offset:2px}
+.listTitle #openPhotos,#controls #stayPhotos{background:white;border:1px solid var(--black);color:var(--black);font-weight:660}
+@media(min-width:736px){.listTitle h1{flex:1}.listTitle{flex-wrap:wrap;gap:8px}}
+@media(max-width:735px){.listTitle #openPhotos{width:100%;order:6;justify-content:center}.listTitle{flex-wrap:wrap}#photoDesk .pinner,#photoDesk .ptitle{padding:16px}}
+</style>
+<dialog id="photoDesk" aria-labelledby="photoDeskTitle">
+ <div class="ptitle"><h2 id="photoDeskTitle">숙소 사진 세팅</h2><button type="button" id="photoClose">닫기</button></div>
+ <div class="pinner">
+  <form id="photoForm" autocomplete="off">
+   <div class="prow"><span id="photoSelection"></span><button type="button" id="photoSwitch" hidden>다른 숙소 입력</button></div>
+   <label>숙소명 · 지점 · 층<input required maxlength="90" id="photoStay" placeholder="예) 연남점 3층" dir="auto"></label>
+   <label>구글 드라이브 폴더 링크<input id="photoDrive" required type="url" spellcheck="false" maxlength="1400" placeholder="https://drive.google.com/drive/folders/…"></label>
+   <label>에어비앤비 편집 링크<input id="photoEdit" required type="url" spellcheck="false" maxlength="1700" placeholder="https://www.airbnb.co.kr/hosting/listings/editor/…"></label>
+   <p class="prule">이 숙소의 원본 사진을 올려 커버와 뒤 4장, 공간별 순서를 정리해요. 새 사진이 올라간 걸 확인하면 그 사진과 정확히 일치하는 기존 사진은 모두 지워요. 비슷한 사진과 판별이 어려운 사진은 남겨요.</p>
+   <button type="submit" id="photoStart" disabled>사진 세팅 시작</button>
+  </form>
+  <div id="photoAlert" role="status" aria-live="polite"></div>
+  <div class="phistory">
+   <div class="prow"><h3>사진 작업 내역</h3><button type="button" id="photoReload">새로고침</button></div>
+   <small id="photoPulse">맥 연결을 확인하고 있어요.</small>
+   <div id="photoHistory"></div>
+  </div>
+ </div>
+</dialog>
+
 <script>
 const $=id=>document.getElementById(id)
 const demo=false
@@ -550,6 +611,7 @@ function savedRemember(value){
  }catch{return false}
 }
 function lockDesk(message){
+ closePhotos()
  try{sessionStorage.removeItem('tg-listing-session-v1')}catch{}
  removeStudio()
  if($('prepareDesk'))$('prepareDesk').hidden=true
@@ -590,7 +652,7 @@ async function deskRequest(path,method='GET',body=null){
   lockDesk('인증 시간이 지났어요. 운영자 계정으로 다시 열어 주세요.')
   throw Error('운영자 인증이 필요합니다.')
  }
- if(!response.ok&&path==='writer'){
+ if(!response.ok&&(path==='writer'||path==='photos')){
   let error='작업을 완료하지 못했어요. 입력 자료를 확인해 주세요.'
   try{error=(await response.json()).error||error}catch{}
   throw Error(error)
@@ -714,6 +776,160 @@ $('resetWriter').onclick=()=>{
  openStudio()
 }
 
+const photoDialog=$('photoDesk')
+const photoLabels={waiting:'맥 대기 중',working:'작업 중',stopping:'중단 요청',stopped:'중단됨',check:'확인 필요',finished:'완료'}
+const photoSteps={queued:'작업을 접수했어요.',verify:'숙소와 층, 원본 폴더 확인',compare:'기존 사진과 원본 대조',upload:'원본 업로드',replace:'새 사진 확인 후 동일본 교체',arrange:'커버와 공간별 순서 배치',preview:'PC · 모바일 검수'}
+let photoSource=null,photoSelected='',photoPoll,photoSeq=0,photoLoading=false,photoSending=false
+const photoActiveRow=row=>['waiting','working','stopping'].includes(row.state)
+function photoMessage(msg='',ok=false){
+ $('photoAlert').textContent=msg
+ $('photoAlert').classList.toggle('ok',ok)
+}
+function closePhotos(){
+ clearInterval(photoPoll)
+ photoSeq++
+ photoSource=null;photoSelected='';photoSending=false;photoLoading=false
+ $('photoForm').inert=false
+ $('photoForm').reset()
+ $('photoHistory').replaceChildren()
+ $('photoSelection').textContent=''
+ photoMessage()
+ if(photoDialog.open)photoDialog.close()
+}
+function fillPhoto(row){
+ $('photoStay').value=row.stay
+ $('photoDrive').value=row.drive
+ $('photoEdit').value=row.edit
+ photoSource=row.source_id
+ photoSelected=row.id
+ $('photoSwitch').hidden=false
+ $('photoSelection').textContent='숙소 번호 '+row.room
+ $('photoStart').disabled=photoActiveRow(row)
+}
+function openPhotoDesk(record=null){
+ if(!sessionToken)return
+ closePhotos()
+ photoSource=record?.request_id||null
+ $('photoStay').value=record?.stay_name||''
+ const room=record?.url?.match(/\/rooms\/(?:plus\/)?(\d+)/)?.[1]
+ if(room)$('photoEdit').value='https://www.airbnb.co.kr/hosting/listings/editor/'+room+'/details/photo-tour'
+ $('photoSelection').textContent=photoSource?'선택한 고객 답변 · '+code(photoSource):''
+ $('photoSwitch').hidden=!photoSource
+ $('photoStart').disabled=true
+ $('photoPulse').textContent='맥 연결을 확인하고 있어요.'
+ photoDialog.showModal()
+ photoDialog.scrollTop=0
+ loadPhotos(true)
+ photoPoll=setInterval(()=>{if(photoDialog.open&&!document.hidden&&!photoLoading&&!photoSending)loadPhotos()},20000)
+}
+function photoNode(tag,txt,parent){
+ const el=document.createElement(tag)
+ el.textContent=txt
+ parent.append(el)
+ return el
+}
+function showPhotoJobs(data,initial){
+ const root=$('photoHistory')
+ const rows=data.last?[data.last,...data.items.filter(x=>x.id!==data.last.id)]:data.items
+ if(initial&&data.last&&!photoSelected&&!$('photoDrive').value)fillPhoto(data.last)
+ const current=rows.find(x=>x.id===photoSelected)
+ $('photoStart').disabled=!!(photoSending||current&&photoActiveRow(current))
+ $('photoStart').textContent=current&&photoActiveRow(current)?photoLabels[current.state]:current?.state==='check'?'확인 후 다시 시작':'사진 세팅 시작'
+ $('photoPulse').textContent=(data.seen?'맥 마지막 연결 '+date(data.seen)+' · ':'맥 연결 대기 · ')+'맥에서 Codex가 실행 중이면 약 15분마다 대기 중인 숙소를 확인해요.'
+ root.replaceChildren()
+ if(!rows.length)photoNode('p','첫 작업을 시작하면 여기에 진행 상황이 표시돼요.',root)
+ for(const row of rows){
+  const item=photoNode('div','',root)
+  item.className='pitem'
+  const line=photoNode('div','',item)
+  line.className='prow'
+  photoNode('strong',row.stay,line)
+  photoNode('em',photoLabels[row.state],line).dataset.state=row.state
+  photoNode('small','숙소 번호 '+row.room+' · '+date(row.updated),item)
+  const step=row.state==='stopping'?'다음 확인 시 중단해요. 이미 반영한 변경은 유지돼요.':row.state==='stopped'?'작업을 멈췄어요.':photoSteps[row.step]||''
+  photoNode('p',[step,row.note].filter(Boolean).join(' · '),item)
+  const bar=photoNode('div','',item)
+  bar.className='prow'
+  for(const [url,label] of [[row.drive,'원본 폴더'],[row.edit,'에어비앤비 편집']]){
+   const link=photoNode('a',label,bar)
+   link.href=url;link.target='_blank';link.rel='noopener noreferrer'
+  }
+  if(photoActiveRow(row)){
+   const stop=photoNode('button',row.state==='waiting'?'대기 취소':'중단 요청',bar)
+   stop.disabled=row.state==='stopping'||photoSending
+   stop.onclick=async()=>{
+    if(!confirm(row.stay+' 사진 작업을 중단할까요? 이미 반영된 사진은 유지됩니다.'))return
+    await changePhotos({op:'stop',id:row.id},'중단 요청을 저장했어요.')
+   }
+  }else{
+   const reuse=photoNode('button','링크 불러오기',bar)
+   reuse.onclick=()=>{
+    if(($('photoDrive').value||$('photoEdit').value)&&!confirm('입력 중인 링크를 이 숙소 자료로 바꿀까요?'))return
+    fillPhoto(row)
+    photoMessage('숙소와 링크를 불러왔어요. 다시 시작하면 같은 사진도 새 원본으로 바꿔요.')
+    photoDialog.scrollTop=0
+    $('photoStay').focus()
+    showPhotoJobs(data,false)
+   }
+  }
+ }
+}
+async function loadPhotos(initial=false){
+ if(photoSending)return
+ const cursor=++photoSeq
+ photoLoading=true
+ try{
+  const data=await deskRequest('photos','POST',{op:'list',source:photoSource})
+  if(cursor===photoSeq&&photoDialog.open)showPhotoJobs(data,initial)
+ }catch(e){if(cursor===photoSeq)photoMessage(e.message)}
+ finally{if(cursor===photoSeq)photoLoading=false}
+}
+async function changePhotos(packet,msg){
+ if(photoSending||!sessionToken)return
+ const cursor=++photoSeq
+ photoSending=true;photoLoading=false
+ $('photoStart').disabled=true
+ $('photoForm').inert=true
+ photoMessage('요청을 저장하고 있어요.')
+ try{
+  const row=await deskRequest('photos','POST',packet)
+  if(cursor!==photoSeq)return
+  if(packet.op==='start')fillPhoto(row)
+  photoMessage(msg,true)
+ }catch(e){if(cursor===photoSeq)photoMessage(e.message)}
+ finally{
+  if(cursor===photoSeq){
+   photoSending=false
+   $('photoForm').inert=false
+   await loadPhotos()
+  }
+ }
+}
+$('photoForm').onsubmit=async e=>{
+ e.preventDefault()
+ if(photoSending||$('photoStart').disabled)return
+ const stay=$('photoStay').value.trim(),drive=$('photoDrive').value.trim(),edit=$('photoEdit').value.trim()
+ const code=edit.match(/\/(?:hosting\/listings\/(?:editor\/)?|manage-your-space\/)(\d{4,24})(?:[/?#]|$)/)?.[1]
+ if(!code)return photoMessage('호스트 모드의 리스팅 편집 주소를 붙여넣어 주세요.')
+ if(!confirm(stay+' · 숙소 번호 '+code+'\n이 숙소에 보정사진을 올리고 순서를 정리할까요?\n같은 사진은 새 업로드를 확인한 뒤 기존 동일본을 모두 삭제합니다.'))return
+ await changePhotos({op:'start',source:photoSource,stay,drive,edit,replaceExact:true},'접수했어요. 이 화면을 닫아도 요청이 유지돼요.')
+}
+$('photoForm').addEventListener('input',()=>{
+ if(photoSending)return
+ photoSelected=''
+ $('photoSelection').textContent=photoSource?'선택한 숙소 · '+code(photoSource):''
+ $('photoStart').disabled=false
+ $('photoStart').textContent='사진 세팅 시작'
+ photoMessage()
+})
+$('photoSwitch').onclick=()=>openPhotoDesk()
+$('photoClose').onclick=closePhotos
+$('photoReload').onclick=()=>loadPhotos()
+$('openPhotos').onclick=()=>openPhotoDesk()
+$('stayPhotos').onclick=()=>{if(selected)openPhotoDesk(selected)}
+photoDialog.addEventListener('cancel',e=>{e.preventDefault();closePhotos()})
+
+
 async function inboxAPI(path='',method='GET'){return deskRequest('intakes'+path,method)}
 function paintList(){
  const left=items.filter(i=>!i.reviewed_at).length
@@ -816,7 +1032,8 @@ $('backToList').onclick=()=>$('list').scrollIntoView({block:'start'})
 $('refresh').onclick=refresh
 $('search').oninput=()=>{if(!demo)history.replaceState(null,'',startPath);resetDetails();paintList()}
 window.addEventListener('pagehide',()=>{
- removeStudio()
+  closePhotos()
+  removeStudio()
   sessionToken=''
   items=[]
   resetDetails()
