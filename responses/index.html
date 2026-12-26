@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow,noarchive">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; connect-src https://thanks-gong.actualrose8.chatgpt.site; font-src data:; img-src data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; form-action 'none'; base-uri 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; frame-src 'self'; connect-src https://thanks-gong.actualrose8.chatgpt.site; font-src data:; img-src data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; form-action 'none'; base-uri 'none'">
 <meta name="theme-color" content="#23201d">
 <title>고객 답변 모음 | 땡스공</title>
 
@@ -252,9 +252,29 @@ h1,h2,.route b{font-family:Gmarket,Pretendard,sans-serif;font-synthesis:none;let
 <button class="primary" type="button" id="enterDesk" hidden>운영자 로그인</button>
 <noscript>브라우저에서 자바스크립트를 허용해 주세요.</noscript>
 </main>
+<style>
+#studioPane{height:100dvh;min-height:340px;display:flex;flex-direction:column;background:#faf9f6}
+#studioPane[hidden]{display:none}
+.studioTop{position:relative;background:var(--black);color:white;padding:12px clamp(16px,3vw,40px);display:flex;justify-content:space-between;align-items:center;gap:15px}
+#studioPane button{background:transparent;color:#fff;border-color:#ffffff66;font-weight:550;font-size:15px;padding:8px 14px}
+#studioPane button:hover{background:#fff2}
+#writerScope{flex:1;min-width:0;font-weight:600;text-align:center;font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#studioFrame{min-height:0;flex:1;display:flex}
+#studioFrame iframe{border:0;background:white;flex:1;min-width:0;width:100%}
+#studioLoading:not(:empty){padding:16px;text-align:center;font-size:16px}
+.listTitle #openWriter{background:var(--black);color:white;display:inline-flex;gap:10px;align-items:center;font-weight:680;padding-inline:18px}
+.listTitle #disconnect{border:none;background:transparent}
+@media(max-width:735px){.studioTop{gap:8px;padding:9px 12px}#studioPane button{font-size:14px;padding:6px 9px}.listTitle #openWriter{order:5;width:100%;justify-content:center;padding-block:13px}.listTitle h1{min-width:126px!important;font-size:24px!important;flex-basis:auto!important}}
+</style>
+<main id="studioPane" hidden>
+<nav class="studioTop"><button type="button" id="backDesk">← 답변 모음</button><span id="writerScope"></span><button type="button" id="resetWriter">새 숙소</button></nav>
+<p id="studioLoading" role="status"></p>
+<div id="studioFrame"></div>
+</main>
+
 <main class="inbox" id="inboxDesk" hidden>
 
-<div class="listTitle"><h1>고객 답변 모음</h1><button type="button" id="refresh">새로고침</button><button id="disconnect">로그아웃</button></div>
+<div class="listTitle"><h1>고객 답변 모음</h1><button type="button" id="openWriter">리스팅 작성 도구 <span aria-hidden="true">→</span></button><button type="button" id="refresh">새로고침</button><button id="disconnect">로그아웃</button></div>
 <style>
 .formEditor{margin-top:18px;padding:24px;border:1px solid var(--line);border-radius:8px;background:var(--white)}
 .formEditor h2{font:700 21px/1.45 Pretendard,sans-serif}
@@ -302,8 +322,8 @@ h1,h2,.route b{font-family:Gmarket,Pretendard,sans-serif;font-synthesis:none;let
 <p id="recordMeta"></p>
 <a hidden id="roomLink" target="_blank" rel="noreferrer noopener">에어비앤비 숙소 보기</a>
 
-<p class="fine" id="macHelp">맥에서 리스팅 문구 작성.command를 먼저 실행해 주세요.</p>
-<div id="controls"><button class="primary" id="writeListing">리스팅 작성 열기</button><button id="flag">확인 완료</button><button id="copyText">답변 복사</button><button id="exportTxt">작성 도구용 TXT 저장</button></div>
+<p class="fine">아래 답변을 가져와 이 화면에서 바로 작성할 수 있어요.</p>
+<div id="controls"><button class="primary" id="writeListing">이 숙소로 리스팅 작성</button><button id="flag">확인 완료</button><button id="copyText">답변 복사</button><button id="exportTxt">답변 TXT 저장</button></div>
 <p role="status" id="transferMsg"></p>
 <textarea hidden id="manualCopy" aria-label="복사할 답변" readonly></textarea>
 <div id="bodyText"></div>
@@ -530,6 +550,8 @@ function savedRemember(value){
  }catch{return false}
 }
 function lockDesk(message){
+ try{sessionStorage.removeItem('tg-listing-session-v1')}catch{}
+ removeStudio()
  if($('prepareDesk'))$('prepareDesk').hidden=true
  sessionToken=''
  items=[]
@@ -561,12 +583,17 @@ async function deskRequest(path,method='GET',body=null){
  if(sessionToken)headers['X-Responses-Session']=sessionToken
  if(body)headers['Content-Type']='application/json'
  const response=await fetch(service+'/api/responses/'+path,{
-  method,headers,body:body?JSON.stringify(body):undefined,cache:'no-store',credentials:'omit',redirect:'error',signal:AbortSignal.timeout(18000)
+  method,headers,body:body?JSON.stringify(body):undefined,cache:'no-store',credentials:'omit',redirect:'error',signal:AbortSignal.timeout(path==='writer'?100000:18000)
  })
  if(response.status===403){
   savedRemember(false)
   lockDesk('인증 시간이 지났어요. 운영자 계정으로 다시 열어 주세요.')
   throw Error('운영자 인증이 필요합니다.')
+ }
+ if(!response.ok&&path==='writer'){
+  let error='작업을 완료하지 못했어요. 입력 자료를 확인해 주세요.'
+  try{error=(await response.json()).error||error}catch{}
+  throw Error(error)
  }
  if(!response.ok)throw Error('답변을 불러오지 못했어요. 잠시 뒤 다시 시도해 주세요.')
  return response.json()
@@ -576,7 +603,7 @@ async function startDesk(){
  const validDraft=loadPlanDraft(fragment)
  if(fragment)history.replaceState(null,'',startPath)
  if(window.self!==window.top){lockDesk('새 창에서 고객 답변 모음을 열어 주세요.');$('enterDesk').hidden=true;return}
- if(!validDraft){lockDesk('미리 채운 내용을 확인하지 못했어요. 맥에서 고객 양식을 다시 열어 주세요.');return}
+ if(!validDraft){lockDesk('미리 채운 내용을 확인하지 못했어요. 리스팅 작성 도구에서 양식을 다시 열어주세요.');return}
  if(fragment==='locked'){
   savedRemember(false)
   lockDesk('이 브라우저의 연결 기간이 끝났어요. 다시 로그인해 주세요.')
@@ -598,6 +625,7 @@ async function startDesk(){
    $('inboxDesk').hidden=false
    $('disconnect').textContent=linked?'이 브라우저 연결 해제':'로그아웃'
    showBriefEditor()
+   $('openWriter').hidden=false
    return refresh()
   }catch{
    lockDesk('브라우저 연결을 완료하지 못했어요. 같은 창에서 다시 로그인해 주세요.')
@@ -620,6 +648,71 @@ $('disconnect').onclick=async()=>{
  finally{$('disconnect').disabled=false}
 }
 
+
+let studioFrame=null,activeStay=''
+const operatorStudioURL='./listing/'
+function removeStudio(){
+ if(studioFrame)studioFrame.remove()
+ studioFrame=null;activeStay=''
+ $('openWriter').textContent='리스팅 작성 도구 →'
+ $('studioPane').hidden=true
+}
+function openStudio(record=null){
+ if(!sessionToken)return
+ const id=record?.request_id||''
+ if(studioFrame&&id&&activeStay!==id){
+  if(!confirm('다른 숙소로 전환하면 작성 중인 이 탭의 자료가 지워져요. 대신 선택한 숙소를 열까요?'))return
+  removeStudio()
+ }
+ $('inboxDesk').hidden=true
+ $('studioPane').hidden=false
+ window.scrollTo(0,0)
+ if(studioFrame){studioFrame.focus();return}
+ activeStay=id
+ $('writerScope').textContent=record?record.stay_name:'새 숙소'
+ $('studioLoading').textContent='리스팅 작성 도구를 열고 있어요…'
+ const frame=document.createElement('iframe')
+ frame.title='리스팅 작성 도구'
+ frame.allow='clipboard-write'
+ frame.src=operatorStudioURL
+ frame.referrerPolicy='no-referrer'
+ studioFrame=frame
+ frame.onload=()=>{
+  if(studioFrame!==frame)return
+  try{
+   const target=frame.contentWindow
+   if(typeof target.startWebWriter!=='function')throw Error()
+   $('studioLoading').textContent=''
+   const session=sessionToken
+   target.startWebWriter({
+    record,
+    request:async (path,body)=>{
+     if(studioFrame!==frame||!session||sessionToken!==session)throw Error('운영자 인증을 확인해 주세요.')
+     if(path==='briefs')return deskRequest('briefs','POST',body)
+     if(!['capabilities','opening','brief','create'].includes(path))throw Error('요청을 확인해 주세요.')
+     return deskRequest('writer','POST',{path,body})
+    },
+    scope:(name)=>{if(frame===studioFrame)$('writerScope').textContent=name||'새 숙소'},
+    reset:()=>{if(frame===studioFrame){activeStay='';$('writerScope').textContent='새 숙소'}},
+    back:()=>{if(frame===studioFrame)studioBack()}
+   }).catch(err=>{$('studioLoading').textContent=err.message})
+  }catch{$('studioLoading').textContent='새 버전을 불러오지 못했어요. 답변 모음으로 돌아간 뒤 다시 열어 주세요.';}
+ }
+ $('studioFrame').replaceChildren(frame)
+}
+function studioBack(){
+ $('studioPane').hidden=true
+ $('inboxDesk').hidden=false
+ window.scrollTo(0,0)
+ if(studioFrame)$('openWriter').textContent='리스팅 작성 이어서 열기'
+}
+$('backDesk').onclick=studioBack
+$('openWriter').onclick=()=>openStudio()
+$('resetWriter').onclick=()=>{
+ if(studioFrame&&!confirm('현재 작성 자료를 비우고 새 숙소로 시작할까요?'))return
+ removeStudio()
+ openStudio()
+}
 
 async function inboxAPI(path='',method='GET'){return deskRequest('intakes'+path,method)}
 function paintList(){
@@ -717,23 +810,13 @@ $('exportTxt').onclick=()=>{
  document.body.append(a);a.click();a.remove()
  setTimeout(()=>URL.revokeObjectURL(a.href),30000)
 }
-$('writeListing').onclick=async()=>{
- if(!selected)return
- if(demo){$('transferMsg').textContent='실제 접수함에서 이 버튼을 누르면 선택한 숙소의 답변과 운영 상태가 맥의 리스팅 문구 작성 도구에 채워져요.';return}
- const id=selected.request_id
- $('writeListing').disabled=true
- $('transferMsg').textContent='맥에서 리스팅 문구 작성.command를 먼저 실행해 주세요. 작성 화면이 열리지 않으면 실행 후 다시 눌러 주세요.'
- try{
-  const result=await inboxAPI('/'+id+'/transfer','POST')
-  if(selected?.request_id===id&&/^[a-f0-9]{64}$/.test(result.ticket))location.assign('http://127.0.0.1:8767/#intake='+result.ticket)
- }catch(e){status(e.message)}
- finally{$('writeListing').disabled=false}
-}
+$('writeListing').onclick=()=>{if(selected) openStudio(selected)}
 for(const k of ['all','unread','read'])$(k).onclick=()=>{filter=k;if(!demo)history.replaceState(null,'',startPath);resetDetails();paintList()}
 $('backToList').onclick=()=>$('list').scrollIntoView({block:'start'})
 $('refresh').onclick=refresh
 $('search').oninput=()=>{if(!demo)history.replaceState(null,'',startPath);resetDetails();paintList()}
 window.addEventListener('pagehide',()=>{
+ removeStudio()
   sessionToken=''
   items=[]
   resetDetails()
